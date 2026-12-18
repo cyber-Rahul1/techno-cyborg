@@ -4,166 +4,242 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, ArrowRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { NAV_LINKS, COMPANY_INFO } from "@/lib/data";
-import { cn } from "@/lib/utils";
+import { Magnetic } from "@/components/MotionPrimitives";
+
+const FLOW_BEZIER: [number, number, number, number] = [0.62, 0.05, 0.01, 0.99];
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [openForPath, setOpenForPath] = useState<string | null>(null);
   const pathname = usePathname();
+  const menuOpen = openForPath === pathname;
+  const setMenuOpen = (open: boolean) => setOpenForPath(open ? pathname : null);
 
   useEffect(() => {
     const handleScroll = () => {
-      // Threshold for activating navbar background
-      if (window.scrollY > 20) {
-        setIsScrolled(true);
-      } else {
-        setIsScrolled(false);
-      }
+      const threshold =
+        window.innerWidth >= 1024
+          ? window.innerHeight * 1.12
+          : window.innerHeight * 0.65;
+      setIsScrolled(window.scrollY > threshold);
     };
-
-    // Run on initial mount
     handleScroll();
-
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenForPath(null);
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
+  const showTopLeftBrand = pathname !== "/" || isScrolled;
+  const desktopLinks = NAV_LINKS.filter(
+    (l) => l.href !== "/" && l.href !== "/contact"
+  );
+
   return (
-    <motion.header
-      initial={{ opacity: 0, y: -20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-      className={cn(
-        "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
-        isScrolled
-          ? "bg-[#080B12]/85 backdrop-blur-md shadow-lg shadow-black/50 py-3.5 border-b border-white/[0.08]"
-          : "bg-transparent py-5 border-b border-transparent"
-      )}
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
-          {/* Brand Logo */}
-          <Link
-            href="/"
-            className="group flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1] rounded-lg"
-            aria-label={`${COMPANY_INFO.name} Homepage`}
-          >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#6366F1] via-[#8B5CF6] to-[#22D3EE] p-[1.5px] transition-transform duration-300 group-hover:scale-105 shadow-md shadow-indigo-500/20">
-              <div className="w-full h-full bg-[#080B12] rounded-[10px] flex items-center justify-center">
-                <span className="font-heading font-bold text-lg bg-gradient-to-r from-[#6366F1] to-[#22D3EE] bg-clip-text text-transparent">
-                  TC
-                </span>
-              </div>
-            </div>
-            <div className="flex flex-col">
-              <span className="font-heading font-semibold text-sm sm:text-base tracking-wide text-white group-hover:text-cyan-300 transition-colors">
+    <>
+      <header className="fixed top-0 left-0 right-0 z-50 mix-blend-difference text-white pointer-events-none">
+        <div className="w-full px-5 sm:px-8 lg:px-10 h-16 sm:h-20 flex items-center justify-between">
+          {/* Left 50%: Brand Wordmark (hidden at y=0 on Home like Flow, docks on scroll) */}
+          <div className="lg:w-1/2 flex items-center">
+            <Link
+              href="/"
+              className={`pointer-events-auto group inline-flex items-baseline gap-3 focus:outline-none transition-all duration-500 ${showTopLeftBrand
+                ? "opacity-100 translate-y-0"
+                : "opacity-100 lg:opacity-0 lg:-translate-y-2 lg:pointer-events-none"
+                }`}
+              aria-label={`${COMPANY_INFO.name} Homepage`}
+            >
+              <span className="font-heading font-bold text-base sm:text-lg tracking-[-0.03em] uppercase">
                 TECHNO CYBORG
               </span>
-              <span className="text-[10px] tracking-wider text-slate-400 uppercase -mt-0.5">
-                Private Limited
-              </span>
-            </div>
-          </Link>
-
-          {/* Desktop Navigation */}
-          <nav className="hidden md:flex items-center gap-1 lg:gap-2 bg-[#101522]/70 px-4 py-1.5 rounded-full border border-white/[0.08] backdrop-blur-md shadow-sm">
-            {NAV_LINKS.map((link) => {
-              const isActive = pathname === link.href;
-              return (
-                <Link
-                  key={link.name}
-                  href={link.href}
-                  className={cn(
-                    "relative px-3.5 py-1.5 text-xs lg:text-sm font-medium rounded-full transition-all duration-200",
-                    isActive
-                      ? "text-white bg-white/10 shadow-sm"
-                      : "text-slate-300 hover:text-white hover:bg-white/[0.05]"
-                  )}
-                >
-                  {link.name}
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeNavIndicator"
-                      className="absolute inset-0 rounded-full bg-white/[0.08] -z-10"
-                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                    />
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* CTA & Actions */}
-          <div className="hidden md:flex items-center gap-4">
-            <Link
-              href="/contact"
-              className="relative group inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs lg:text-sm font-medium text-white overflow-hidden transition-all duration-300 shadow-sm hover:shadow-indigo-500/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#6366F1]"
-            >
-              <span className="absolute inset-0 bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] transition-opacity group-hover:opacity-90" />
-              <span className="relative flex items-center gap-1.5">
-                Discuss Your Project
-                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+              <span className="hidden sm:inline-block text-xs tracking-normal font-normal opacity-75">
+                (Technology Consultancy)
               </span>
             </Link>
           </div>
 
-          {/* Mobile Menu Button */}
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]"
-            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileMenuOpen}
-          >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile Navigation Dropdown */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.25, ease: "easeInOut" }}
-            className="md:hidden bg-[#080B12]/98 border-b border-white/[0.08] backdrop-blur-xl px-4 pt-3 pb-6 overflow-hidden"
-          >
-            <nav className="flex flex-col space-y-2">
-              {NAV_LINKS.map((link) => {
+          {/* Right 50%: Comma-separated links on left edge + CTA/Menu on far right */}
+          <div className="pointer-events-auto lg:w-1/2 lg:pl-10 xl:pl-12 flex items-center justify-end lg:justify-between gap-5">
+            <nav
+              aria-label="Primary Navigation"
+              className="hidden lg:flex items-center gap-6 xl:gap-7 text-[15px] font-medium"
+            >
+              {desktopLinks.map((link) => {
                 const isActive = pathname === link.href;
                 return (
                   <Link
-                    key={link.name}
+                    key={link.href}
                     href={link.href}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={cn(
-                      "px-4 py-2.5 rounded-lg text-sm font-medium transition-colors",
+                    className={`whitespace-nowrap transition-opacity duration-300 ${
                       isActive
-                        ? "text-cyan-300 bg-white/[0.08]"
-                        : "text-slate-300 hover:text-white hover:bg-white/[0.04]"
-                    )}
+                        ? "opacity-100 underline underline-offset-4"
+                        : "opacity-80 hover:opacity-100"
+                    }`}
                   >
                     {link.name}
                   </Link>
                 );
               })}
-              <div className="pt-3">
-                <Link
-                  href="/contact"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-medium text-white bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] shadow-md shadow-indigo-600/30"
-                >
-                  Discuss Your Project
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
             </nav>
+
+            <div className="flex items-center gap-5 sm:gap-6">
+              <div className="hidden sm:block">
+                <Magnetic strength={0.22}>
+                  <Link
+                    href="/contact"
+                    className="link-underline text-[15px] font-medium tracking-[-0.01em]"
+                  >
+                    <span>Discuss Your Project</span>
+                  </Link>
+                </Magnetic>
+              </div>
+
+              <div className="lg:hidden">
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(true)}
+                  aria-label="Open navigation menu"
+                  aria-expanded={menuOpen}
+                  className="link-underline text-[15px] font-medium cursor-pointer focus:outline-none"
+                >
+                  Menu
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Full-Screen Monochromatic Menu Overlay */}
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            key="tc-menu-overlay"
+            initial={{ clipPath: "inset(0% 0% 100% 0%)" }}
+            animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
+            exit={{ clipPath: "inset(0% 0% 100% 0%)" }}
+            transition={{ duration: 0.75, ease: FLOW_BEZIER }}
+            className="fixed inset-0 z-[100] bg-black text-white flex flex-col justify-between overflow-y-auto"
+          >
+            {/* Top Bar */}
+            <div className="w-full px-5 sm:px-8 lg:px-10 h-16 sm:h-20 flex items-center justify-between border-b border-white/15 shrink-0">
+              <Link
+                href="/"
+                onClick={() => setMenuOpen(false)}
+                className="font-heading font-bold text-base sm:text-lg tracking-[-0.03em] uppercase"
+              >
+                TECHNO CYBORG
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                aria-label="Close navigation menu"
+                className="link-underline text-[15px] font-medium cursor-pointer text-white"
+              >
+                Close
+              </button>
+            </div>
+
+            {/* Center Navigation Stack */}
+            <div className="w-full px-5 sm:px-8 lg:px-10 py-10 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-10 items-end my-auto">
+              <div className="lg:col-span-8 space-y-4">
+                <p className="text-xs font-mono uppercase tracking-[0.14em] text-neutral-400">
+                  (Navigate)
+                </p>
+                <ul className="space-y-1 sm:space-y-2">
+                  {NAV_LINKS.map((link, idx) => {
+                    const isActive = pathname === link.href;
+                    return (
+                      <li key={link.href} className="overflow-hidden">
+                        <motion.div
+                          initial={{ y: "100%" }}
+                          animate={{ y: "0%" }}
+                          exit={{ y: "100%" }}
+                          transition={{
+                            duration: 0.7,
+                            delay: 0.12 + idx * 0.05,
+                            ease: FLOW_BEZIER,
+                          }}
+                        >
+                          <Link
+                            href={link.href}
+                            onClick={() => setMenuOpen(false)}
+                            className="group inline-flex items-baseline gap-4 py-1"
+                          >
+                            <span className="font-mono text-xs text-neutral-500 group-hover:text-white transition-colors">
+                              0{idx + 1}
+                            </span>
+                            <span
+                              className={`font-heading text-3xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.035em] transition-transform duration-500 group-hover:translate-x-3 ${isActive ? "underline underline-offset-8 decoration-2" : ""
+                                }`}
+                            >
+                              {link.name}
+                            </span>
+                          </Link>
+                        </motion.div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.6, delay: 0.35, ease: FLOW_BEZIER }}
+                className="lg:col-span-4 space-y-6 border-t lg:border-t-0 lg:border-l border-white/15 pt-8 lg:pt-0 lg:pl-10"
+              >
+                <div className="space-y-2">
+                  <p className="text-xs font-mono uppercase tracking-[0.14em] text-neutral-400">
+                    (Entity)
+                  </p>
+                  <p className="text-sm text-neutral-200 leading-relaxed">
+                    {COMPANY_INFO.name}
+                  </p>
+                  <p className="text-xs text-neutral-400 leading-relaxed">
+                    {COMPANY_INFO.supportingHeadline}
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-xs font-mono uppercase tracking-[0.14em] text-neutral-400">
+                    (Direct Inquiry)
+                  </p>
+                  <p className="text-sm text-neutral-300">{COMPANY_INFO.email}</p>
+                  <p className="text-sm text-neutral-300">{COMPANY_INFO.phone}</p>
+                </div>
+              </motion.div>
+            </div>
+
+            {/* Bottom Bar */}
+            <div className="w-full px-5 sm:px-8 lg:px-10 py-6 border-t border-white/15 flex flex-wrap items-center justify-between gap-4 text-xs text-neutral-400 shrink-0">
+              <span>{COMPANY_INFO.credibilityBadge}</span>
+              <Link
+                href="/contact"
+                onClick={() => setMenuOpen(false)}
+                className="link-underline text-white text-sm font-medium"
+              >
+                <span>Start a project</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </Link>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.header>
+    </>
   );
 }

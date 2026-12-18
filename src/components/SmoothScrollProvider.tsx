@@ -1,22 +1,25 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useRef } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef } from "react";
 import Lenis from "lenis";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-// Register ScrollTrigger once globally
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
 }
 
+interface ScrollToOptions {
+  offset?: number;
+  immediate?: boolean;
+  duration?: number;
+}
+
 interface SmoothScrollContextType {
-  lenis: Lenis | null;
-  scrollTo: (target: string | number | HTMLElement, options?: { offset?: number; immediate?: boolean; duration?: number }) => void;
+  scrollTo: (target: string | number | HTMLElement, options?: ScrollToOptions) => void;
 }
 
 const SmoothScrollContext = createContext<SmoothScrollContextType>({
-  lenis: null,
   scrollTo: () => {},
 });
 
@@ -30,29 +33,24 @@ export default function SmoothScrollProvider({
   const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
-    // Respect prefers-reduced-motion
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    // Single Lenis instance
     const lenis = new Lenis({
-      duration: prefersReducedMotion ? 0.01 : 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // smooth exponential curve
+      duration: prefersReducedMotion ? 0.01 : 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       orientation: "vertical",
       gestureOrientation: "vertical",
       smoothWheel: !prefersReducedMotion,
       wheelMultiplier: 1.0,
-      touchMultiplier: 1.5,
+      touchMultiplier: 1.4,
       autoResize: true,
     });
 
     lenisRef.current = lenis;
-
-    // Synchronize ScrollTrigger with Lenis
     lenis.on("scroll", ScrollTrigger.update);
 
-    // Synchronized RAF loop
     let animationFrameId: number;
     const updateRaf = (time: number) => {
       lenis.raf(time);
@@ -60,7 +58,6 @@ export default function SmoothScrollProvider({
     };
     animationFrameId = requestAnimationFrame(updateRaf);
 
-    // Tell ScrollTrigger to use Lenis scroll position
     ScrollTrigger.scrollerProxy(document.body, {
       scrollTop(value) {
         if (arguments.length && typeof value === "number") {
@@ -78,7 +75,6 @@ export default function SmoothScrollProvider({
       },
     });
 
-    // Handle hash / anchor click smooth navigation with navbar offset
     const handleAnchorClick = (e: MouseEvent) => {
       const target = (e.target as HTMLElement).closest("a");
       if (!target) return;
@@ -87,17 +83,16 @@ export default function SmoothScrollProvider({
         const element = document.querySelector(href);
         if (element) {
           e.preventDefault();
-          lenis.scrollTo(element as HTMLElement, { offset: -90, duration: 1.2 });
+          lenis.scrollTo(element as HTMLElement, { offset: -88, duration: 1.15 });
         }
       }
     };
 
     document.addEventListener("click", handleAnchorClick);
 
-    // Refresh ScrollTrigger after DOM load / font layout settles
     const timeout = setTimeout(() => {
       ScrollTrigger.refresh();
-    }, 500);
+    }, 350);
 
     return () => {
       clearTimeout(timeout);
@@ -109,26 +104,26 @@ export default function SmoothScrollProvider({
     };
   }, []);
 
-  const scrollTo = (
-    target: string | number | HTMLElement,
-    options?: { offset?: number; immediate?: boolean; duration?: number }
-  ) => {
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(target, options);
-    } else if (typeof window !== "undefined") {
-      if (typeof target === "string") {
-        const el = document.querySelector(target);
-        el?.scrollIntoView({ behavior: "smooth" });
-      } else if (typeof target === "number") {
-        window.scrollTo({ top: target, behavior: "smooth" });
-      } else if (target instanceof HTMLElement) {
-        target.scrollIntoView({ behavior: "smooth" });
+  const scrollTo = useCallback(
+    (target: string | number | HTMLElement, options?: ScrollToOptions) => {
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(target, options);
+      } else if (typeof window !== "undefined") {
+        if (typeof target === "string") {
+          const el = document.querySelector(target);
+          el?.scrollIntoView({ behavior: "smooth" });
+        } else if (typeof target === "number") {
+          window.scrollTo({ top: target, behavior: "smooth" });
+        } else if (target instanceof HTMLElement) {
+          target.scrollIntoView({ behavior: "smooth" });
+        }
       }
-    }
-  };
+    },
+    []
+  );
 
   return (
-    <SmoothScrollContext.Provider value={{ lenis: lenisRef.current, scrollTo }}>
+    <SmoothScrollContext.Provider value={{ scrollTo }}>
       {children}
     </SmoothScrollContext.Provider>
   );

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { Send, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { contactFormSchema, ContactFormData } from "@/lib/validations";
 import { PROJECT_TYPE_OPTIONS, TIMELINE_OPTIONS } from "@/lib/data";
 
@@ -34,7 +34,9 @@ export default function ContactForm({ initialService }: ContactFormProps) {
       companyName: "",
       email: "",
       phone: "",
-      projectType: (initialService as (typeof PROJECT_TYPE_OPTIONS)[number]) || "Software Project Onboarding",
+      projectType:
+        (initialService as (typeof PROJECT_TYPE_OPTIONS)[number]) ||
+        "Software Project Onboarding",
       projectRequirements: "",
       expectedTimeline: "Within 1 Month",
       additionalInformation: "",
@@ -71,58 +73,74 @@ export default function ContactForm({ initialService }: ContactFormProps) {
     } catch (err: unknown) {
       console.error("Submission failed:", err);
       setSubmissionStatus("error");
-      const message = err instanceof Error ? err.message : "An unexpected error occurred. Please try again.";
+      const message =
+        err instanceof Error
+          ? err.message
+          : "An unexpected error occurred. Please try again.";
       setErrorMessage(message);
     }
   };
 
+  const inputBase =
+    "w-full px-0 py-3 bg-transparent border-b text-sm sm:text-base text-black placeholder-[#B5B5B5] focus:outline-none transition-colors duration-300 rounded-none";
+
   return (
-    <div className="w-full rounded-2xl bg-[#101522]/90 border border-white/[0.08] p-6 sm:p-8 lg:p-10 shadow-2xl shadow-indigo-950/40 relative">
-      <div className="mb-8">
-        <h3 className="font-heading text-xl sm:text-2xl font-bold text-white mb-2">
+    <div className="w-full bg-white border border-[#E9E9E9] p-6 sm:p-10 lg:p-12">
+      <div className="mb-10 space-y-2 border-b border-[#E9E9E9] pb-6">
+        <p className="text-xs font-mono uppercase tracking-[0.14em] text-[#595959]">
+          (Project Inquiry)
+        </p>
+        <h2 className="font-heading text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-black">
           Project Inquiry Form
-        </h3>
-        <p className="text-xs sm:text-sm text-slate-400">
-          Share your project details with us, and let&apos;s explore the next steps together.
+        </h2>
+        <p className="text-xs sm:text-sm text-[#595959]">
+          Share your project details with us, and let&apos;s explore the next
+          steps together.
         </p>
       </div>
 
       {submissionStatus === "success" && (
-        <div className="mb-6 p-6 rounded-xl bg-[#080B12] border border-cyan-500/40 text-center animate-in fade-in duration-300">
-          <CheckCircle2 className="w-12 h-12 text-[#22D3EE] mx-auto mb-3" />
-          <h4 className="font-heading text-lg font-bold text-white mb-2">
-            Enquiry Received Successfully
-          </h4>
-          <p className="text-xs sm:text-sm text-slate-300 mb-4 max-w-md mx-auto">
+        <div className="mb-8 p-6 sm:p-8 bg-[#F5F5F5] border border-[#00a210] text-left space-y-3">
+          <div className="flex items-center gap-2.5 text-[#00a210]">
+            <CheckCircle2 className="w-5 h-5" />
+            <h3 className="font-heading text-lg font-bold text-black">
+              Enquiry Received Successfully
+            </h3>
+          </div>
+          <p className="text-xs sm:text-sm text-[#333333] leading-relaxed">
             {confirmationDetails?.message ||
               "Thank you for contacting Techno Cyborg Private Limited. Our consultancy team has received your project parameters and will contact you promptly."}
           </p>
           {confirmationDetails?.enquiryId && (
-            <p className="font-mono text-xs text-indigo-400 mb-5">
+            <p className="font-mono text-xs text-[#595959]">
               Reference ID: {confirmationDetails.enquiryId}
             </p>
           )}
-          <button
-            type="button"
-            onClick={() => setSubmissionStatus("idle")}
-            className="px-5 py-2 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 text-white transition-colors"
-          >
-            Submit Another Inquiry
-          </button>
-        </div>
-      )}
-
-      {submissionStatus === "error" && (
-        <div className="mb-6 p-4 rounded-xl bg-red-950/40 border border-red-500/50 flex items-start gap-3 text-red-200">
-          <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
-          <div className="text-xs">
-            <p className="font-semibold text-red-300 mb-1">Submission Notice</p>
-            <p>{errorMessage}</p>
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={() => setSubmissionStatus("idle")}
+              className="px-5 py-2.5 bg-black text-white text-xs font-medium hover:bg-neutral-800 transition-colors cursor-pointer"
+            >
+              Submit Another Inquiry
+            </button>
           </div>
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      {submissionStatus === "error" && (
+        <div className="mb-8 p-4 bg-white border border-[#d90000] flex items-start gap-3 text-[#d90000]">
+          <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+          <div className="text-xs space-y-1">
+            <p className="font-semibold uppercase tracking-wider">
+              Submission Notice
+            </p>
+            <p className="text-black">{errorMessage}</p>
+          </div>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         {/* Anti-spam honeypot */}
         <input
           type="text"
@@ -132,136 +150,146 @@ export default function ContactForm({ initialService }: ContactFormProps) {
           {...register("website_trap")}
         />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
           {/* Full Name */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              Full Name <span className="text-cyan-400">*</span>
+            <label className="block text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-black mb-1">
+              Full Name *
             </label>
             <input
               type="text"
               placeholder="Enter your full name"
               {...register("fullName")}
-              className={`w-full px-4 py-3 rounded-xl bg-[#080B12] border text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-1 transition-all ${
+              className={`${inputBase} ${
                 errors.fullName
-                  ? "border-red-500 focus:ring-red-500"
-                  : "border-white/[0.08] focus:border-indigo-500 focus:ring-indigo-500"
+                  ? "border-[#d90000] focus:border-[#d90000]"
+                  : "border-[#E9E9E9] focus:border-black"
               }`}
             />
             {errors.fullName && (
-              <p className="text-xs text-red-400 mt-1">{errors.fullName.message}</p>
+              <p className="text-xs text-[#d90000] mt-1.5">
+                {errors.fullName.message}
+              </p>
             )}
           </div>
 
           {/* Company Name */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              Company Name <span className="text-cyan-400">*</span>
+            <label className="block text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-black mb-1">
+              Company Name *
             </label>
             <input
               type="text"
-              placeholder="Enter your company or organization name"
+              placeholder="Company or organization"
               {...register("companyName")}
-              className={`w-full px-4 py-3 rounded-xl bg-[#080B12] border text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-1 transition-all ${
+              className={`${inputBase} ${
                 errors.companyName
-                  ? "border-red-500 focus:ring-red-500"
-                  : "border-white/[0.08] focus:border-indigo-500 focus:ring-indigo-500"
+                  ? "border-[#d90000] focus:border-[#d90000]"
+                  : "border-[#E9E9E9] focus:border-black"
               }`}
             />
             {errors.companyName && (
-              <p className="text-xs text-red-400 mt-1">{errors.companyName.message}</p>
+              <p className="text-xs text-[#d90000] mt-1.5">
+                {errors.companyName.message}
+              </p>
             )}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
           {/* Email Address */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              Email Address <span className="text-cyan-400">*</span>
+            <label className="block text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-black mb-1">
+              Email Address *
             </label>
             <input
               type="email"
               placeholder="work.email@company.com"
               {...register("email")}
-              className={`w-full px-4 py-3 rounded-xl bg-[#080B12] border text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-1 transition-all ${
+              className={`${inputBase} ${
                 errors.email
-                  ? "border-red-500 focus:ring-red-500"
-                  : "border-white/[0.08] focus:border-indigo-500 focus:ring-indigo-500"
+                  ? "border-[#d90000] focus:border-[#d90000]"
+                  : "border-[#E9E9E9] focus:border-black"
               }`}
             />
             {errors.email && (
-              <p className="text-xs text-red-400 mt-1">{errors.email.message}</p>
+              <p className="text-xs text-[#d90000] mt-1.5">
+                {errors.email.message}
+              </p>
             )}
           </div>
 
           {/* Phone Number */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              Phone Number <span className="text-cyan-400">*</span>
+            <label className="block text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-black mb-1">
+              Phone Number *
             </label>
             <input
               type="tel"
               placeholder="+1 (555) 000-0000 or +91 98765 43210"
               {...register("phone")}
-              className={`w-full px-4 py-3 rounded-xl bg-[#080B12] border text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-1 transition-all ${
+              className={`${inputBase} ${
                 errors.phone
-                  ? "border-red-500 focus:ring-red-500"
-                  : "border-white/[0.08] focus:border-indigo-500 focus:ring-indigo-500"
+                  ? "border-[#d90000] focus:border-[#d90000]"
+                  : "border-[#E9E9E9] focus:border-black"
               }`}
             />
             {errors.phone && (
-              <p className="text-xs text-red-400 mt-1">{errors.phone.message}</p>
+              <p className="text-xs text-[#d90000] mt-1.5">
+                {errors.phone.message}
+              </p>
             )}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
           {/* Project Type */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              Project Type <span className="text-cyan-400">*</span>
+            <label className="block text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-black mb-1">
+              Project Type *
             </label>
             <select
               {...register("projectType")}
-              className={`w-full px-4 py-3 rounded-xl bg-[#080B12] border text-sm text-white focus:outline-none focus:ring-1 transition-all ${
+              className={`${inputBase} cursor-pointer ${
                 errors.projectType
-                  ? "border-red-500 focus:ring-red-500"
-                  : "border-white/[0.08] focus:border-indigo-500 focus:ring-indigo-500"
+                  ? "border-[#d90000] focus:border-[#d90000]"
+                  : "border-[#E9E9E9] focus:border-black"
               }`}
             >
               {PROJECT_TYPE_OPTIONS.map((opt) => (
-                <option key={opt} value={opt} className="bg-[#101522] text-white">
+                <option key={opt} value={opt} className="bg-white text-black">
                   {opt}
                 </option>
               ))}
             </select>
             {errors.projectType && (
-              <p className="text-xs text-red-400 mt-1">{errors.projectType.message}</p>
+              <p className="text-xs text-[#d90000] mt-1.5">
+                {errors.projectType.message}
+              </p>
             )}
           </div>
 
           {/* Expected Timeline */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              Expected Timeline <span className="text-cyan-400">*</span>
+            <label className="block text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-black mb-1">
+              Expected Timeline *
             </label>
             <select
               {...register("expectedTimeline")}
-              className={`w-full px-4 py-3 rounded-xl bg-[#080B12] border text-sm text-white focus:outline-none focus:ring-1 transition-all ${
+              className={`${inputBase} cursor-pointer ${
                 errors.expectedTimeline
-                  ? "border-red-500 focus:ring-red-500"
-                  : "border-white/[0.08] focus:border-indigo-500 focus:ring-indigo-500"
+                  ? "border-[#d90000] focus:border-[#d90000]"
+                  : "border-[#E9E9E9] focus:border-black"
               }`}
             >
               {TIMELINE_OPTIONS.map((time) => (
-                <option key={time} value={time} className="bg-[#101522] text-white">
+                <option key={time} value={time} className="bg-white text-black">
                   {time}
                 </option>
               ))}
             </select>
             {errors.expectedTimeline && (
-              <p className="text-xs text-red-400 mt-1">
+              <p className="text-xs text-[#d90000] mt-1.5">
                 {errors.expectedTimeline.message}
               </p>
             )}
@@ -270,21 +298,21 @@ export default function ContactForm({ initialService }: ContactFormProps) {
 
         {/* Project Requirements */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-            Project Requirements <span className="text-cyan-400">*</span>
+          <label className="block text-[11px] font-mono uppercase tracking-[0.14em] text-[#595959] mb-1">
+            Project Requirements *
           </label>
           <textarea
             rows={4}
-            placeholder="Please outline your project scope, core objectives, current challenges, and expectations..."
+            placeholder="Outline your project scope, core objectives, current challenges, and expectations..."
             {...register("projectRequirements")}
-            className={`w-full px-4 py-3 rounded-xl bg-[#080B12] border text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-1 transition-all ${
+            className={`${inputBase} resize-y ${
               errors.projectRequirements
-                ? "border-red-500 focus:ring-red-500"
-                : "border-white/[0.08] focus:border-indigo-500 focus:ring-indigo-500"
+                ? "border-[#d90000] focus:border-[#d90000]"
+                : "border-[#E9E9E9] focus:border-black"
             }`}
           />
           {errors.projectRequirements && (
-            <p className="text-xs text-red-400 mt-1">
+            <p className="text-xs text-[#d90000] mt-1.5">
               {errors.projectRequirements.message}
             </p>
           )}
@@ -292,14 +320,14 @@ export default function ContactForm({ initialService }: ContactFormProps) {
 
         {/* Additional Information */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+          <label className="block text-[11px] font-mono uppercase tracking-[0.14em] text-[#595959] mb-1">
             Additional Information (Optional)
           </label>
           <textarea
             rows={2}
             placeholder="Any specific architectural preferences, constraints, or existing documentation..."
             {...register("additionalInformation")}
-            className="w-full px-4 py-3 rounded-xl bg-[#080B12] border border-white/[0.08] text-sm text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all"
+            className={`${inputBase} border-[#E9E9E9] focus:border-black resize-y`}
           />
         </div>
 
@@ -309,14 +337,15 @@ export default function ContactForm({ initialService }: ContactFormProps) {
             <input
               type="checkbox"
               {...register("privacyConsent")}
-              className="mt-0.5 rounded bg-[#080B12] border-white/20 text-[#6366F1] focus:ring-[#6366F1] focus:ring-offset-0"
+              className="mt-0.5 w-4 h-4 accent-black border-[#E9E9E9] rounded-none"
             />
-            <span className="text-xs text-slate-400 leading-relaxed group-hover:text-slate-300">
-              I consent to Techno Cyborg Private Limited processing my information to review this inquiry in accordance with the{" "}
+            <span className="text-xs text-[#595959] leading-relaxed group-hover:text-black transition-colors">
+              I consent to Techno Cyborg Private Limited processing my
+              information to review this inquiry in accordance with the{" "}
               <Link
                 href="/privacy-policy"
                 target="_blank"
-                className="text-cyan-400 underline hover:text-cyan-300"
+                className="text-black underline underline-offset-4 hover:opacity-70"
               >
                 Privacy Policy
               </Link>
@@ -324,28 +353,28 @@ export default function ContactForm({ initialService }: ContactFormProps) {
             </span>
           </label>
           {errors.privacyConsent && (
-            <p className="text-xs text-red-400 mt-1">
+            <p className="text-xs text-[#d90000] mt-1.5">
               {errors.privacyConsent.message}
             </p>
           )}
         </div>
 
         {/* Submit Button */}
-        <div>
+        <div className="pt-2">
           <button
             type="submit"
             disabled={submissionStatus === "loading"}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-[#6366F1] via-[#8B5CF6] to-[#22D3EE] hover:opacity-95 transition-all shadow-lg shadow-indigo-600/30 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]"
+            className="group w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 bg-black text-white text-sm font-medium hover:bg-neutral-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {submissionStatus === "loading" ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Submitting Project Enquiry...
+                <span>Submitting Project Enquiry...</span>
               </>
             ) : (
               <>
-                Submit Project Enquiry
-                <Send className="w-4 h-4" />
+                <span>Submit Project Enquiry</span>
+                <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
               </>
             )}
           </button>

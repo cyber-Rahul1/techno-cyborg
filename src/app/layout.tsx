@@ -19,7 +19,7 @@ const inter = Inter({
 });
 
 export const viewport: Viewport = {
-  themeColor: "#080B12",
+  themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
 };
@@ -96,7 +96,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className="min-h-full flex flex-col bg-[#080B12] text-[#F8FAFC] selection:bg-[#6366F1]/30 selection:text-white"
+        className="min-h-full flex flex-col bg-white text-black selection:bg-black selection:text-white"
         suppressHydrationWarning
       >
         <SmoothScrollProvider>

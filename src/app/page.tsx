@@ -1,11 +1,15 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { ArrowRight, Compass, ShieldCheck, Layers, Sparkles } from "lucide-react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import AbstractEcosystemVisual from "@/components/AbstractEcosystemVisual";
-import ServiceCard from "@/components/ServiceCard";
+import {
+  SplitLineReveal,
+  Magnetic,
+} from "@/components/MotionPrimitives";
 import { ScrollReveal, StaggerContainer } from "@/components/ScrollAnimations";
 import {
   COMPANY_INFO,
@@ -15,434 +19,729 @@ import {
   AUDIENCE_CATEGORIES,
 } from "@/lib/data";
 
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger);
+}
+
 export default function HomePage() {
+  const [activeServiceIdx, setActiveServiceIdx] = useState(0);
+  const servicePanelRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const heroWrapRef = useRef<HTMLDivElement>(null);
+  const stairMidRef = useRef<HTMLDivElement>(null);
+  const stairBotRef = useRef<HTMLDivElement>(null);
+  const mobileStairMidRef = useRef<HTMLDivElement>(null);
+  const mobileStairBotRef = useRef<HTMLDivElement>(null);
+  const mobileDescBlackRef = useRef<HTMLDivElement>(null);
+  const heroRightRef = useRef<HTMLDivElement>(null);
+  const marqueeRef = useRef<HTMLDivElement>(null);
+  const wordmarkTextRef = useRef<HTMLParagraphElement>(null);
+
+  // Sync sticky left panel with scrolling right-side service panels on desktop
+  useEffect(() => {
+    const panels = servicePanelRefs.current.filter(Boolean) as HTMLDivElement[];
+    if (!panels.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const idx = Number(entry.target.getAttribute("data-service-idx"));
+            if (!Number.isNaN(idx)) {
+              setActiveServiceIdx(idx);
+            }
+          }
+        });
+      },
+      { rootMargin: "-35% 0px -45% 0px", threshold: 0.05 }
+    );
+
+    panels.forEach((p) => observer.observe(p));
+    return () => observer.disconnect();
+  }, []);
+
+  // Flow-style scroll choreography: bottom two stairs expand to 50% width,
+  // wordmark scales down into the right column, and right copy settles into 100vh
+  useEffect(() => {
+    const wrap = heroWrapRef.current;
+    const stairMid = stairMidRef.current;
+    const stairBot = stairBotRef.current;
+    const heroRight = heroRightRef.current;
+    const wordmark = marqueeRef.current;
+    const wordmarkText = wordmarkTextRef.current;
+    if (!wrap || !stairMid || !stairBot || !heroRight || !wordmark || !wordmarkText) return;
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (prefersReducedMotion) return;
+
+    const mm = gsap.matchMedia();
+    mm.add("(min-width: 1024px)", () => {
+      // On-enter / reload staircase carve-in (uses scaleX so ScrollTrigger xPercent/left never conflicts)
+      if (window.scrollY < 40) {
+        gsap.fromTo(
+          [stairMid, stairBot],
+          { scaleX: 0, transformOrigin: "right center" },
+          {
+            scaleX: 1,
+            duration: 1.15,
+            stagger: 0.12,
+            delay: 0.2,
+            ease: "power4.out",
+          }
+        );
+      }
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: wrap,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.6,
+        },
+      });
+
+      // Middle & bottom stairs expand from 35% / 16% to match the top 50% stair
+      tl.fromTo(stairMid, { xPercent: 0 }, { xPercent: 105, ease: "none" }, 0)
+        .fromTo(stairBot, { left: "16%" }, { left: "50%", ease: "none" }, 0)
+        // Right-side copy settles downward to balance the full-height right 50% column
+        .fromTo(heroRight, { y: 0 }, { y: 48, ease: "none" }, 0)
+        // Wordmark shifts right into the 50% column and scales proportionally without jumping
+        .fromTo(
+          wordmark,
+          { left: "16%", y: 0 },
+          { left: "50%", y: -16, ease: "none" },
+          0
+        )
+        .fromTo(
+          wordmarkText,
+          { scaleX: 1, scaleY: 1.72, transformOrigin: "left bottom" },
+          {
+            scaleX: 0.52,
+            scaleY: 0.9,
+            transformOrigin: "left bottom",
+            ease: "none",
+          },
+          0
+        );
+    });
+
+    mm.add("(max-width: 1023px)", () => {
+      const mMid = mobileStairMidRef.current;
+      const mBot = mobileStairBotRef.current;
+      const mDescBlack = mobileDescBlackRef.current;
+      if (!mMid || !mBot) return;
+
+      // On-enter / reload staircase carve-in for mobile
+      if (window.scrollY < 40) {
+        gsap.fromTo(
+          [mMid, mBot],
+          { scaleX: 0, transformOrigin: "right center" },
+          {
+            scaleX: 1,
+            duration: 1.05,
+            stagger: 0.12,
+            delay: 0.18,
+            ease: "power4.out",
+          }
+        );
+        if (mDescBlack) {
+          gsap.fromTo(
+            mDescBlack,
+            { opacity: 0 },
+            { opacity: 1, duration: 0.65, delay: 0.55, ease: "power2.out" }
+          );
+        }
+      }
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: wrap,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: 0.5,
+        },
+      });
+
+      tl.fromTo(mMid, { xPercent: 0 }, { xPercent: 100, ease: "none" }, 0)
+        .fromTo(mBot, { xPercent: 0 }, { xPercent: 100, ease: "none" }, 0);
+
+      if (mDescBlack) {
+        tl.fromTo(
+          mDescBlack,
+          { clipPath: "inset(0px 0px 0px 0%)" },
+          { clipPath: "inset(0px 0px 0px 100%)", ease: "none" },
+          0
+        );
+      }
+    });
+
+    return () => mm.revert();
+  }, []);
+
+  const activeService = SERVICES_LIST[activeServiceIdx] || SERVICES_LIST[0];
+
   return (
-    <div className="relative overflow-hidden">
-      {/* Background illumination gradients */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[650px] bg-gradient-to-b from-[#6366F1]/18 via-[#8B5CF6]/8 to-transparent pointer-events-none blur-3xl -z-10" />
-
-      {/* ========================================================================= */}
-      {/* SECTION 1: HERO (Decluttered, spacious 55/45 layout with coordinated reveal) */}
-      {/* ========================================================================= */}
-      <section className="relative pt-36 pb-20 sm:pt-44 sm:pb-28 lg:pt-48 lg:pb-32 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-          {/* Left Column (approx 55%) */}
-          <div className="lg:col-span-7 space-y-8 sm:space-y-10">
-            {/* 1. Eyebrow */}
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-              className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-[#101522] border border-white/10 text-cyan-300 shadow-sm"
-            >
-              <span className="w-2 h-2 rounded-full bg-[#22D3EE] animate-pulse" />
-              <span className="tracking-wider uppercase font-mono text-[11px]">
-                {COMPANY_INFO.credibilityBadge}
-              </span>
-            </motion.div>
-
-            {/* 2. Main Headline (dominant) */}
-            <div className="space-y-5">
-              <motion.h1
-                initial={{ opacity: 0, y: 25 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.9, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-                className="font-heading text-4xl sm:text-6xl lg:text-[4rem] font-extrabold tracking-tight text-white leading-[1.08]"
-              >
-                Empowering Ideas. <br />
-                <span className="bg-gradient-to-r from-[#6366F1] via-[#8B5CF6] to-[#22D3EE] bg-clip-text text-transparent">
-                  Enabling Technology.
-                </span> <br />
-                Delivering Possibilities.
-              </motion.h1>
-
-              {/* 3. Supporting Headline */}
-              <motion.p
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                className="font-heading text-lg sm:text-xl text-slate-200 font-medium max-w-2xl leading-snug"
-              >
-                {COMPANY_INFO.supportingHeadline}
-              </motion.p>
+    <div className="bg-white text-black">
+      {/* =================================================================== */}
+      {/* SECTION 1: HERO (Flow-inspired Full-Height Inverted Stairs + Scroll) */}
+      {/* =================================================================== */}
+      <section
+        ref={heroWrapRef}
+        className="relative w-full h-[175vh] lg:h-[210vh] border-b border-[#E9E9E9] bg-white"
+      >
+        {/* Sticky 100vh Stage (pinned on both mobile & desktop until staircase closes) */}
+        <div className="sticky top-0 w-full min-h-screen lg:h-screen lg:min-h-[680px] overflow-hidden bg-white">
+          {/* Left 50% Full-Height Dark Architectural Visual */}
+          <div className="relative w-full h-[440px] sm:h-[520px] lg:absolute lg:inset-y-0 lg:left-0 lg:w-1/2 lg:h-full z-0">
+            <div className="w-full h-full">
+              <AbstractEcosystemVisual />
             </div>
 
-            {/* 4. Short Concise Description */}
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.45, ease: [0.16, 1, 0.3, 1] }}
-              className="text-base sm:text-lg text-slate-400 leading-relaxed max-w-2xl font-normal"
+            {/* Mobile Inverted Stairs White Cutout Steps (close on scroll) */}
+            <div
+              ref={mobileStairMidRef}
+              aria-hidden="true"
+              className="lg:hidden absolute bottom-[22%] right-0 w-[30%] h-[28%] bg-white z-20 pointer-events-none will-change-transform"
             >
-              We help businesses transform ideas into structured technology initiatives through strategic guidance, requirement analysis, and professional project planning.
-            </motion.p>
+              <span className="block pt-2.5 pl-3 font-mono text-[11px] text-black">
+                (01)
+              </span>
+            </div>
 
-            {/* 5. CTA Buttons */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="flex flex-wrap items-center gap-4 pt-2"
+            {/* Mobile Staircase Descriptor: White base layer (visible over expanding dark video) */}
+            <div className="lg:hidden absolute bottom-0 right-0 w-[64%] h-[22.5%] z-10 flex flex-col justify-center px-4 sm:px-6 pointer-events-none">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-4 text-[11px] sm:text-xs font-medium text-white leading-snug">
+                <p>
+                  Strategic
+                  <br />
+                  technology consultancy
+                </p>
+                <p>
+                  + Software Project
+                  <br />
+                  Onboarding Partner
+                </p>
+              </div>
+            </div>
+
+            {/* Sliding White Bottom Stair */}
+            <div
+              ref={mobileStairBotRef}
+              aria-hidden="true"
+              className="lg:hidden absolute bottom-0 right-0 w-[64%] h-[22.5%] bg-white z-20 pointer-events-none will-change-transform"
+            />
+
+            {/* Mobile Staircase Descriptor: Black top layer (clipped in lockstep with white stair) */}
+            <div
+              ref={mobileDescBlackRef}
+              aria-hidden="true"
+              className="lg:hidden absolute bottom-0 right-0 w-[64%] h-[22.5%] z-30 flex flex-col justify-center px-4 sm:px-6 pointer-events-none"
             >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-4 text-[11px] sm:text-xs font-medium text-black leading-snug">
+                <p>
+                  Strategic
+                  <br />
+                  technology consultancy
+                </p>
+                <p>
+                  + Software Project
+                  <br />
+                  Onboarding Partner
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Inverted Stairs White Cutout Steps (expand left dark stairs to 50% on scroll) */}
+          <div
+            ref={stairMidRef}
+            aria-hidden="true"
+            className="hidden lg:block absolute top-[34%] left-[35%] w-[15.2%] h-[35%] bg-white z-10 pointer-events-none will-change-transform"
+          >
+            <span className="block pt-3 pl-4 font-mono text-xs text-black">
+              (01)
+            </span>
+          </div>
+          <div
+            ref={stairBotRef}
+            aria-hidden="true"
+            className="hidden lg:block absolute bottom-0 left-[16%] right-0 h-[31.2%] bg-white z-10 pointer-events-none"
+          />
+
+          {/* Right 50% Editorial Copy */}
+          <div
+            ref={heroRightRef}
+            className="relative z-30 lg:z-20 lg:ml-[50%] lg:w-1/2 lg:h-[68.8%] pt-6 lg:pt-28 px-5 sm:px-8 lg:px-12 xl:px-14 pb-8 flex flex-col justify-between will-change-transform"
+          >
+            {/* Desktop Two-column Flow-style descriptor row */}
+            <div className="hidden lg:grid grid-cols-2 gap-8 max-w-md text-sm font-medium text-black leading-snug">
+              <p>
+                Strategic
+                <br />
+                technology consultancy
+              </p>
+              <p>
+                + Software Project
+                <br />
+                Onboarding Partner
+              </p>
+            </div>
+
+            {/* Main Editorial Headline + CTAs */}
+            <div className="mt-10 lg:mt-0 space-y-7 max-w-2xl">
+              <SplitLineReveal
+                as="h1"
+                immediate
+                className="font-heading text-3xl sm:text-5xl xl:text-[3.5rem] font-medium tracking-[-0.03em] leading-[1.06] text-black"
+                lines={[
+                  "Empowering Ideas.",
+                  "Enabling Technology.",
+                  "Delivering Possibilities.",
+                ]}
+              />
+
+              <div className="flex flex-wrap items-center gap-7">
+                <Magnetic strength={0.2}>
+                  <Link
+                    href="/contact"
+                    className="group inline-flex items-center gap-3 px-6 py-3.5 bg-black text-white text-sm font-medium tracking-tight hover:bg-neutral-800 transition-colors"
+                  >
+                    <span>Get Started</span>
+                    <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+                  </Link>
+                </Magnetic>
+
+                <Link
+                  href="/services"
+                  className="link-underline text-sm font-medium text-black"
+                >
+                  <span>Explore Our Services</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {/* Monumental Display Wordmark nested inside the bottom-right stair cutout */}
+          <div
+            ref={marqueeRef}
+            className="relative z-20 lg:absolute lg:bottom-0 lg:left-[16%] lg:right-0 lg:h-[31.2%] px-5 sm:px-8 lg:px-8 pb-3 lg:pb-4 flex items-end pointer-events-none will-change-transform"
+          >
+            <p
+              ref={wordmarkTextRef}
+              className="font-heading font-bold uppercase tracking-[-0.045em] leading-[0.8] text-[12.2vw] lg:text-[9.7vw] text-black select-none whitespace-nowrap will-change-transform"
+            >
+              TECHNO CYBORG
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* =================================================================== */}
+      {/* SECTION 2: EDITORIAL INTRO & 3-COLUMN ABOUT SPLIT                   */}
+      {/* =================================================================== */}
+      <section className="py-20 sm:py-28 lg:py-36 border-b border-[#E9E9E9]">
+        <div className="w-full px-5 sm:px-8 lg:px-12 space-y-16 sm:space-y-24">
+          <SplitLineReveal
+            as="h2"
+            className="font-heading text-3xl sm:text-5xl lg:text-[4.25rem] font-medium tracking-[-0.03em] leading-[1.0] max-w-5xl"
+            lines={[
+              "Bridging the gap between",
+              "business objectives and",
+              "structured technology.",
+            ]}
+          />
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-10 border-t border-[#E9E9E9]">
+            <div className="lg:col-span-4 space-y-2">
+              <p className="text-sm font-medium text-black">
+                {COMPANY_INFO.name}
+              </p>
+              <p className="text-xs text-[#595959]">
+                {COMPANY_INFO.businessType}
+              </p>
+            </div>
+
+            <div className="lg:col-span-6 space-y-5 text-base sm:text-lg text-[#333333] leading-relaxed font-normal">
+              <ScrollReveal yOffset={20}>
+                <p>{COMPANY_INFO.heroDescription}</p>
+              </ScrollReveal>
+              <ScrollReveal yOffset={20} delay={0.1}>
+                <p>{COMPANY_INFO.additionalHeroDescription}</p>
+              </ScrollReveal>
+              <div className="pt-2">
+                <Link
+                  href="/about"
+                  className="link-underline text-sm font-medium text-black"
+                >
+                  <span>More about our consultancy</span>
+                  <ArrowUpRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-2 lg:text-right font-mono text-xs text-[#595959]">
+              (02)
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =================================================================== */}
+      {/* SECTION 3: STICKY 50/50 SERVICES SHOWCASE                           */}
+      {/* =================================================================== */}
+      <section id="services" className="border-b border-[#E9E9E9]">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12">
+          {/* Left Sticky Pinned White Panel (Desktop) */}
+          <div className="lg:col-span-6 lg:sticky lg:top-20 lg:h-[calc(100vh-5rem)] p-6 sm:p-10 lg:p-14 flex flex-col justify-between bg-white border-b lg:border-b-0 lg:border-r border-[#E9E9E9]">
+            <div className="flex items-center justify-between text-xs font-mono uppercase tracking-[0.14em] text-[#595959]">
+              <span>Services Showcase</span>
+              <span>
+                ({activeService.number} / 0{SERVICES_LIST.length})
+              </span>
+            </div>
+
+            <div className="my-10 lg:my-auto space-y-6">
+              <div className="font-heading text-6xl sm:text-7xl lg:text-8xl font-bold tracking-[-0.04em] leading-none text-black">
+                {activeService.number}
+              </div>
+
+              <h2 className="font-heading text-2xl sm:text-4xl font-semibold tracking-[-0.025em] text-black">
+                {activeService.title}
+              </h2>
+
+              <p className="text-sm sm:text-base text-[#595959] leading-relaxed max-w-md font-normal">
+                {activeService.description}
+              </p>
+
+              <ul className="space-y-2 pt-4 border-t border-[#E9E9E9] max-w-md">
+                {activeService.activities.slice(0, 4).map((act, i) => (
+                  <li
+                    key={i}
+                    className="flex items-center gap-3 text-xs sm:text-sm text-black"
+                  >
+                    <span className="font-mono text-[11px] text-[#595959]">
+                      0{i + 1}
+                    </span>
+                    <span>{act}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-[#E9E9E9]">
               <Link
-                href="/contact"
-                className="group inline-flex items-center gap-2.5 px-8 py-4 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-[#6366F1] via-[#7C3AED] to-[#8B5CF6] hover:opacity-95 transition-all shadow-xl shadow-indigo-600/30 hover:shadow-indigo-600/50 hover:scale-[1.02]"
+                href={`/services#${activeService.id}`}
+                className="link-underline text-sm font-medium text-black"
               >
-                Get Started
-                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                <span>View Service Details</span>
+                <ArrowUpRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/services"
-                className="inline-flex items-center gap-2 px-8 py-4 rounded-full text-sm font-medium text-slate-200 bg-[#101522]/90 border border-white/10 hover:bg-white/[0.08] hover:text-white transition-all hover:scale-[1.02]"
+                className="text-xs font-mono uppercase tracking-[0.12em] text-[#595959] hover:text-black transition-colors"
               >
-                Explore Our Services
+                All 0{SERVICES_LIST.length} Services →
               </Link>
-            </motion.div>
-
-            {/* Subtle Scroll Hint */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 1, delay: 0.8 }}
-              className="pt-4 flex items-center gap-3 text-xs text-slate-400"
-            >
-              <span className="inline-block w-4 h-4 rounded-full border border-slate-600 border-t-cyan-400 animate-spin" />
-              <span>Scroll to explore strategic capabilities & framework</span>
-            </motion.div>
+            </div>
           </div>
 
-          {/* Right Column (approx 45%): Abstract Ecosystem Visual */}
-          <div className="lg:col-span-5 flex justify-center">
-            <AbstractEcosystemVisual />
-          </div>
-        </div>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* SECTION 1.5: SUPPORTING STATEMENT & MISSION BRIDGE (Relocated from Hero) */}
-      {/* ========================================================================= */}
-      <section className="py-12 border-y border-white/[0.06] bg-[#0A0E18]/80 backdrop-blur-sm relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScrollReveal yOffset={20} duration={0.8}>
-            <div className="flex flex-col md:flex-row items-center justify-between gap-6 p-6 sm:p-8 rounded-2xl bg-[#101522]/60 border border-white/[0.08]">
-              <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-[#22D3EE] flex items-center justify-center shrink-0">
-                  <Sparkles className="w-5 h-5" />
+          {/* Right Vertically Scrolling Dark Service Panels */}
+          <div className="lg:col-span-6 bg-black text-white divide-y divide-white/15">
+            {SERVICES_LIST.map((service, idx) => (
+              <div
+                key={service.id}
+                ref={(el) => {
+                  servicePanelRefs.current[idx] = el;
+                }}
+                data-service-idx={idx}
+                className="group relative min-h-[380px] sm:min-h-[460px] lg:min-h-[68vh] p-6 sm:p-10 lg:p-14 flex flex-col justify-between bg-arch-grid-dark hover:bg-neutral-950 transition-colors duration-500"
+              >
+                <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.14em] text-neutral-400">
+                  <span>SERVICE {service.number}</span>
+                  <Link
+                    href={`/services#${service.id}`}
+                    className="text-white opacity-70 group-hover:opacity-100 transition-opacity"
+                  >
+                    (View)
+                  </Link>
                 </div>
-                <p className="text-sm sm:text-base text-slate-300 font-medium leading-relaxed">
-                  &ldquo;{COMPANY_INFO.additionalHeroDescription}&rdquo;
-                </p>
+
+                <div className="my-auto py-8 space-y-4">
+                  <span className="block font-heading text-6xl sm:text-7xl font-bold tracking-[-0.04em] text-white/15 group-hover:text-white/30 transition-colors duration-500">
+                    {service.number}
+                  </span>
+                  <h3 className="font-heading text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[-0.025em] text-white">
+                    {service.title}
+                  </h3>
+                  <p className="text-sm text-neutral-400 max-w-md leading-relaxed font-normal">
+                    {service.shortDescription}
+                  </p>
+                </div>
+
+                <div className="pt-5 border-t border-white/15 flex items-center justify-between">
+                  <span className="text-xs text-neutral-400">
+                    {service.activities[0]}
+                  </span>
+                  <Link
+                    href={`/contact?service=${encodeURIComponent(service.title)}`}
+                    className="link-underline text-xs font-medium text-white"
+                  >
+                    <span>Discuss</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
               </div>
-              <Link
-                href="/about"
-                className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-400 hover:text-cyan-300 transition-colors whitespace-nowrap"
-              >
-                About Our Approach
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </ScrollReveal>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* SECTION 2: INTRODUCTION & 3 PHASES */}
-      {/* ========================================================================= */}
-      <section className="py-24 sm:py-32 bg-[#0A0E18] relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScrollReveal className="max-w-3xl mb-16" yOffset={25}>
-            <span className="text-xs font-mono font-semibold tracking-wider text-indigo-400 uppercase">
-              Consultancy Foundation
-            </span>
-            <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-white mt-3 mb-5 leading-tight">
-              Turning Business Ideas Into Structured Technology Initiatives.
-            </h2>
-            <p className="text-base text-slate-400 leading-relaxed">
-              Every successful software project starts with a clear understanding of its objectives. We help businesses establish that clarity through structured discussions, requirement analysis, technology guidance, and project planning.
-            </p>
-          </ScrollReveal>
-
-          <StaggerContainer className="grid grid-cols-1 md:grid-cols-3 gap-8" stagger={0.15}>
-            {/* Highlight 1: Understand */}
-            <div className="stagger-item p-8 rounded-2xl bg-[#101522]/80 border border-white/[0.08] relative group hover:border-indigo-500/40 transition-all duration-300 hover:shadow-xl hover:shadow-indigo-950/30">
-              <div className="w-12 h-12 rounded-xl bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <Compass className="w-6 h-6" />
+      {/* =================================================================== */}
+      {/* SECTION 4: MONUMENTAL CAPABILITY PILLARS                            */}
+      {/* =================================================================== */}
+      <section className="py-20 sm:py-28 lg:py-36 border-b border-[#E9E9E9] bg-white">
+        <div className="w-full px-5 sm:px-8 lg:px-12 text-center space-y-6">
+          <p className="text-xs font-mono uppercase tracking-[0.14em] text-[#595959]">
+            Core Focus Areas
+          </p>
+          <div className="space-y-1 sm:space-y-2">
+            {[
+              { label: "ONBOARDING", code: "(A)" },
+              { label: "STRATEGY", code: "(B)" },
+              { label: "COORDINATION", code: "(C)" },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="group flex items-start justify-center gap-2 sm:gap-4"
+              >
+                <span className="font-heading font-bold uppercase tracking-[-0.045em] leading-[0.88] text-[10vw] sm:text-[8.5vw] lg:text-[7.5rem] text-black transition-opacity duration-500 group-hover:opacity-60">
+                  {item.label}
+                </span>
+                <span className="font-mono text-xs sm:text-base text-[#595959] mt-2 sm:mt-4">
+                  {item.code}
+                </span>
               </div>
-              <span className="text-xs font-mono font-bold text-indigo-400 uppercase tracking-wider">
-                Phase 01
-              </span>
-              <h3 className="font-heading text-xl font-bold text-white mt-1 mb-2 group-hover:text-cyan-300 transition-colors">
-                Understand
-              </h3>
-              <p className="text-sm text-slate-400 leading-relaxed">
-                Understand business objectives and project expectations through in-depth discovery.
-              </p>
-            </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-            {/* Highlight 2: Strategize */}
-            <div className="stagger-item p-8 rounded-2xl bg-[#101522]/80 border border-white/[0.08] relative group hover:border-violet-500/40 transition-all duration-300 hover:shadow-xl hover:shadow-violet-950/30">
-              <div className="w-12 h-12 rounded-xl bg-violet-500/10 text-violet-400 border border-violet-500/20 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <Layers className="w-6 h-6" />
-              </div>
-              <span className="text-xs font-mono font-bold text-violet-400 uppercase tracking-wider">
-                Phase 02
-              </span>
-              <h3 className="font-heading text-xl font-bold text-white mt-1 mb-2 group-hover:text-cyan-300 transition-colors">
-                Strategize
-              </h3>
-              <p className="text-sm text-slate-400 leading-relaxed">
-                Identify suitable technology approaches, architectural models, and implementation strategies.
+      {/* =================================================================== */}
+      {/* SECTION 5: OUR PROCESS (Pure Black Editorial Sequence)              */}
+      {/* =================================================================== */}
+      <section id="process" className="bg-black text-white py-20 sm:py-28 lg:py-36">
+        <div className="w-full px-5 sm:px-8 lg:px-12 space-y-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+            <div className="lg:col-span-8 space-y-4">
+              <p className="text-xs font-mono uppercase tracking-[0.14em] text-neutral-400">
+                (03) Our Process
               </p>
+              <SplitLineReveal
+                as="h2"
+                className="font-heading text-3xl sm:text-5xl lg:text-6xl font-bold tracking-[-0.03em] leading-[1.0]"
+                lines={[
+                  "Discover → Analyze → Strategize",
+                  "→ Plan → Support.",
+                ]}
+              />
             </div>
+            <div className="lg:col-span-4 lg:text-right">
+              <Link
+                href="/process"
+                className="link-underline text-sm font-medium text-white"
+              >
+                <span>Explore Full Methodology</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
 
-            {/* Highlight 3: Execute with Clarity */}
-            <div className="stagger-item p-8 rounded-2xl bg-[#101522]/80 border border-white/[0.08] relative group hover:border-cyan-500/40 transition-all duration-300 hover:shadow-xl hover:shadow-cyan-950/30">
-              <div className="w-12 h-12 rounded-xl bg-cyan-500/10 text-[#22D3EE] border border-cyan-500/20 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                <ShieldCheck className="w-6 h-6" />
+          <StaggerContainer
+            className="border-t border-white/20 divide-y divide-white/20"
+            stagger={0.08}
+          >
+            {PROCESS_STAGES.map((stage) => (
+              <div
+                key={stage.stage}
+                className="stagger-item group py-8 sm:py-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start hover:bg-white/[0.03] transition-colors px-2 sm:px-4"
+              >
+                <div className="lg:col-span-2 font-mono text-xs sm:text-sm text-neutral-400">
+                  STAGE {stage.stage}
+                </div>
+
+                <div className="lg:col-span-3">
+                  <h3 className="font-heading text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-white group-hover:translate-x-2 transition-transform duration-500">
+                    {stage.name}
+                  </h3>
+                </div>
+
+                <div className="lg:col-span-4 text-sm sm:text-base text-neutral-300 leading-relaxed font-normal">
+                  {stage.description}
+                </div>
+
+                <div className="lg:col-span-3 text-xs text-neutral-400 leading-relaxed font-normal">
+                  {stage.expectedOutcome}
+                </div>
               </div>
-              <span className="text-xs font-mono font-bold text-[#22D3EE] uppercase tracking-wider">
-                Phase 03
-              </span>
-              <h3 className="font-heading text-xl font-bold text-white mt-1 mb-2 group-hover:text-cyan-300 transition-colors">
-                Execute with Clarity
-              </h3>
-              <p className="text-sm text-slate-400 leading-relaxed">
-                Establish structured roadmaps, stakeholder alignment, and coordinated next steps.
-              </p>
-            </div>
+            ))}
           </StaggerContainer>
         </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* SECTION 3: SERVICES OVERVIEW */}
-      {/* ========================================================================= */}
-      <section className="py-24 sm:py-32 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <ScrollReveal yOffset={25}>
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
-            <div className="max-w-2xl">
-              <span className="text-xs font-mono font-semibold tracking-wider text-cyan-400 uppercase">
-                Core Capabilities
-              </span>
-              <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-white mt-3 mb-4 leading-tight">
-                Technology Consultancy That Moves Your Ideas Forward.
-              </h2>
-              <p className="text-base text-slate-400 leading-relaxed">
-                From initial project discussions to implementation planning, we provide structured guidance throughout your software project journey.
+      {/* =================================================================== */}
+      {/* SECTION 6: WHO WE WORK WITH (2x2 Architectural Grid)                */}
+      {/* =================================================================== */}
+      <section id="industries" className="bg-white text-black py-20 sm:py-28 lg:py-36 border-b border-[#E9E9E9]">
+        <div className="w-full px-5 sm:px-8 lg:px-12 space-y-14">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+            <div className="lg:col-span-8 space-y-4">
+              <p className="text-xs font-mono uppercase tracking-[0.14em] text-[#595959]">
+                (04) Who We Work With
               </p>
-            </div>
-            <Link
-              href="/services"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-400 hover:text-cyan-300 transition-colors whitespace-nowrap"
-            >
-              Explore All Services
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </ScrollReveal>
-
-        <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8" stagger={0.1}>
-          {SERVICES_LIST.map((service) => (
-            <div key={service.id} className="stagger-item">
-              <ServiceCard
-                id={service.id}
-                number={service.number}
-                title={service.title}
-                description={service.shortDescription}
-                icon={service.icon}
+              <SplitLineReveal
+                as="h2"
+                className="font-heading text-3xl sm:text-5xl font-bold tracking-[-0.03em] leading-[1.02]"
+                lines={[
+                  "Supporting Businesses at Every",
+                  "Stage of Their Technology Journey.",
+                ]}
               />
             </div>
-          ))}
-        </StaggerContainer>
+            <div className="lg:col-span-4 lg:text-right">
+              <Link
+                href="/industries"
+                className="link-underline text-sm font-medium text-black"
+              >
+                <span>View Client Segments</span>
+                <ArrowUpRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+
+          <StaggerContainer
+            className="grid grid-cols-1 md:grid-cols-2 border-t border-l border-[#E9E9E9]"
+            stagger={0.08}
+          >
+            {AUDIENCE_CATEGORIES.map((cat, idx) => (
+              <div
+                key={cat.id}
+                className="stagger-item group p-8 sm:p-10 lg:p-12 border-r border-b border-[#E9E9E9] flex flex-col justify-between gap-8 hover:bg-black hover:text-white transition-colors duration-500"
+              >
+                <div className="space-y-5">
+                  <div className="flex items-center justify-between text-xs font-mono uppercase tracking-[0.12em] text-[#595959] group-hover:text-neutral-400">
+                    <span>{cat.badge}</span>
+                    <span>(0{idx + 1})</span>
+                  </div>
+
+                  <h3 className="font-heading text-2xl sm:text-3xl font-semibold tracking-[-0.025em]">
+                    {cat.title}
+                  </h3>
+
+                  <p className="text-sm sm:text-base text-[#595959] group-hover:text-neutral-300 leading-relaxed font-normal">
+                    {cat.description}
+                  </p>
+
+                  <ul className="space-y-1.5 pt-3 border-t border-[#E9E9E9] group-hover:border-white/20 text-xs sm:text-sm">
+                    {cat.highlights.map((h, i) => (
+                      <li key={i} className="flex items-start gap-2.5">
+                        <span className="font-mono text-[11px] opacity-60 mt-0.5">
+                          —
+                        </span>
+                        <span>{h}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <Link
+                    href={`/contact?segment=${encodeURIComponent(cat.title)}`}
+                    className="link-underline text-sm font-medium"
+                  >
+                    <span>Discuss Support</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </StaggerContainer>
+        </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* SECTION 4: WHY CHOOSE US */}
-      {/* ========================================================================= */}
-      <section className="py-24 sm:py-32 bg-[#0A0E18] border-y border-white/[0.06] relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScrollReveal className="text-center max-w-2xl mx-auto mb-16" yOffset={25}>
-            <span className="text-xs font-mono font-semibold tracking-wider text-indigo-400 uppercase">
-              Our Principles
-            </span>
-            <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-white mt-3 mb-4 leading-tight">
-              Why Businesses Choose Techno Cyborg
-            </h2>
-            <p className="text-base text-slate-400">
-              Clear direction, technical acumen, and dedicated support for your technology roadmap.
-            </p>
-          </ScrollReveal>
+      {/* =================================================================== */}
+      {/* SECTION 7: WHY CHOOSE US                                            */}
+      {/* =================================================================== */}
+      <section className="bg-white text-black py-20 sm:py-28 border-b border-[#E9E9E9]">
+        <div className="w-full px-5 sm:px-8 lg:px-12 space-y-12">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-3">
+              <p className="text-xs font-mono uppercase tracking-[0.14em] text-[#595959]">
+                (05) Consultancy Standards
+              </p>
+              <h2 className="font-heading text-3xl sm:text-4xl font-bold tracking-[-0.03em]">
+                Why Choose Techno Cyborg
+              </h2>
+            </div>
+          </div>
 
-          <StaggerContainer className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" stagger={0.12}>
+          <StaggerContainer
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 border-t border-l border-[#E9E9E9]"
+            stagger={0.06}
+          >
             {WHY_CHOOSE_US.map((item) => (
               <div
                 key={item.number}
-                className="stagger-item p-8 rounded-2xl bg-[#101522]/90 border border-white/[0.08] relative group hover:border-indigo-500/40 transition-all duration-300 flex flex-col justify-between hover:shadow-xl hover:shadow-indigo-950/30"
+                className="stagger-item p-7 sm:p-9 border-r border-b border-[#E9E9E9] space-y-4"
               >
-                <div>
-                  <span className="font-mono text-2xl font-bold text-white/20 group-hover:text-indigo-400 transition-colors block mb-4">
-                    {item.number}
-                  </span>
-                  <h3 className="font-heading text-xl font-bold text-white mb-3 group-hover:text-cyan-300 transition-colors">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm text-slate-400 leading-relaxed">
-                    &ldquo;{item.description}&rdquo;
-                  </p>
-                </div>
-              </div>
-            ))}
-          </StaggerContainer>
-        </div>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* SECTION 5: OUR WORKING PROCESS */}
-      {/* ========================================================================= */}
-      <section className="py-24 sm:py-32 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <ScrollReveal className="text-center max-w-2xl mx-auto mb-16" yOffset={25}>
-          <span className="text-xs font-mono font-semibold tracking-wider text-cyan-400 uppercase">
-            Structured Execution
-          </span>
-          <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-white mt-3 mb-4 leading-tight">
-            A Clear Path From Idea to Implementation.
-          </h2>
-          <p className="text-base text-slate-400">
-            Every project deserves a structured beginning.
-          </p>
-        </ScrollReveal>
-
-        {/* Timeline with responsive staggered reveal */}
-        <StaggerContainer className="grid grid-cols-1 md:grid-cols-5 gap-6 relative" stagger={0.12}>
-          {PROCESS_STAGES.map((step) => (
-            <div
-              key={step.stage}
-              className="stagger-item relative p-6 rounded-2xl bg-[#101522] border border-white/[0.08] flex flex-col justify-between hover:border-indigo-500/40 transition-all duration-300 hover:shadow-xl hover:shadow-indigo-950/20"
-            >
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <span className="font-mono text-xs font-bold text-cyan-400">
-                    STAGE {step.stage}
-                  </span>
-                  <span className="w-2 h-2 rounded-full bg-indigo-500" />
-                </div>
-                <h3 className="font-heading text-base font-bold text-white mb-2">
-                  {step.name}
+                <span className="block font-mono text-xs text-[#595959]">
+                  {item.number}
+                </span>
+                <h3 className="font-heading text-xl font-semibold tracking-[-0.02em]">
+                  {item.title}
                 </h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  &ldquo;{step.description}&rdquo;
+                <p className="text-sm text-[#595959] leading-relaxed font-normal">
+                  {item.description}
                 </p>
               </div>
-            </div>
-          ))}
-        </StaggerContainer>
-
-        <ScrollReveal className="mt-12 text-center" yOffset={15}>
-          <Link
-            href="/process"
-            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-400 hover:text-cyan-300 transition-colors"
-          >
-            Review Full Process Breakdown
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </ScrollReveal>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* SECTION 6: WHO WE WORK WITH */}
-      {/* ========================================================================= */}
-      <section className="py-24 sm:py-32 bg-[#0A0E18] border-y border-white/[0.06]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ScrollReveal className="text-center max-w-2xl mx-auto mb-16" yOffset={25}>
-            <span className="text-xs font-mono font-semibold tracking-wider text-indigo-400 uppercase">
-              Target Audiences
-            </span>
-            <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-white mt-3 mb-4 leading-tight">
-              Supporting Businesses at Every Stage of Their Technology Journey.
-            </h2>
-          </ScrollReveal>
-
-          <StaggerContainer className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" stagger={0.12}>
-            {AUDIENCE_CATEGORIES.map((aud) => (
-              <div
-                key={aud.id}
-                className="stagger-item p-6 rounded-2xl bg-[#101522] border border-white/[0.08] flex flex-col justify-between hover:border-indigo-500/40 transition-all duration-300 hover:shadow-xl hover:shadow-indigo-950/20"
-              >
-                <div>
-                  <span className="inline-block px-2.5 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-white/[0.05] text-cyan-300 mb-4">
-                    {aud.badge}
-                  </span>
-                  <h3 className="font-heading text-lg font-bold text-white mb-3">
-                    {aud.title}
-                  </h3>
-                  <p className="text-xs text-slate-400 leading-relaxed mb-6">
-                    &ldquo;{aud.description}&rdquo;
-                  </p>
-                </div>
-                <Link
-                  href="/industries"
-                  className="text-xs font-semibold text-indigo-400 hover:text-cyan-300 inline-flex items-center gap-1.5 transition-colors"
-                >
-                  Explore Support
-                  <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
             ))}
           </StaggerContainer>
         </div>
       </section>
 
-      {/* ========================================================================= */}
-      {/* SECTION 7: BRAND STATEMENT */}
-      {/* ========================================================================= */}
-      <section className="py-24 sm:py-32 relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <ScrollReveal yOffset={30}>
-            <div className="rounded-3xl bg-gradient-to-r from-[#101522] via-[#141A2E] to-[#101522] border border-white/10 p-8 sm:p-14 lg:p-16 text-center max-w-5xl mx-auto relative overflow-hidden shadow-2xl">
-              {/* Ambient lighting inside CTA card */}
-              <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 bg-[#6366F1]/20 rounded-full blur-3xl pointer-events-none" />
-
-              <h2 className="font-heading text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-4 relative z-10">
-                Your Vision Deserves the Right Direction.
-              </h2>
-              <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto mb-8 relative z-10">
-                Let&apos;s work together to establish the foundation for your next technology initiative.
-              </p>
-              <div className="relative z-10">
-                <Link
-                  href="/contact"
-                  className="inline-flex items-center gap-2 px-8 py-4 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] hover:opacity-95 transition-all shadow-xl shadow-indigo-600/30 hover:scale-[1.02]"
-                >
-                  Start Your Project
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
-
-      {/* ========================================================================= */}
-      {/* SECTION 8: FINAL CONTACT CTA */}
-      {/* ========================================================================= */}
-      <section className="py-20 sm:py-24 bg-[#0A0E18] border-t border-white/[0.06]">
-        <ScrollReveal className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6" yOffset={25}>
-          <h2 className="font-heading text-2xl sm:text-4xl font-bold text-white">
-            Let&apos;s Build the Future of Technology Together.
-          </h2>
-          <p className="text-sm sm:text-base text-slate-400 max-w-2xl mx-auto leading-relaxed">
-            Have a software project in mind? Looking for guidance to get started? Let&apos;s discuss your requirements and explore the next steps together.
-          </p>
-          <div>
-            <Link
-              href="/contact"
-              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full text-sm font-semibold text-white bg-gradient-to-r from-[#6366F1] via-[#8B5CF6] to-[#22D3EE] hover:opacity-95 transition-all shadow-lg shadow-indigo-600/30 hover:scale-[1.02]"
-            >
-              Get in Touch
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+      {/* =================================================================== */}
+      {/* SECTION 8: CONTACT CULMINATION                                      */}
+      {/* =================================================================== */}
+      <section className="bg-black text-white py-24 sm:py-32 lg:py-40">
+        <div className="w-full px-5 sm:px-8 lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-end">
+          <div className="lg:col-span-8 space-y-6">
+            <p className="text-xs font-mono uppercase tracking-[0.14em] text-neutral-400">
+              (06) Initiate Discussion
+            </p>
+            <SplitLineReveal
+              as="h2"
+              className="font-heading text-4xl sm:text-6xl lg:text-7xl font-bold tracking-[-0.035em] leading-[0.96]"
+              lines={[
+                "Have a software project",
+                "in mind? Let's structure",
+                "the next steps together.",
+              ]}
+            />
           </div>
-        </ScrollReveal>
+
+          <div className="lg:col-span-4 lg:text-right space-y-4">
+            <Magnetic strength={0.22}>
+              <Link
+                href="/contact"
+                className="group inline-flex items-center gap-3 px-8 py-4 bg-white text-black text-sm font-medium hover:bg-neutral-200 transition-colors"
+              >
+                <span>Start a Project Inquiry</span>
+                <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </Link>
+            </Magnetic>
+          </div>
+        </div>
       </section>
     </div>
   );

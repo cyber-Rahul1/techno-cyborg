@@ -14,16 +14,15 @@ interface ScrollRevealProps {
   delay?: number;
   duration?: number;
   yOffset?: number;
-  stagger?: number;
-  parallaxSpeed?: number; // e.g. -20 to 20 for subtle vertical parallax
+  parallaxSpeed?: number;
 }
 
 export function ScrollReveal({
   children,
   className = "",
   delay = 0,
-  duration = 0.8,
-  yOffset = 30,
+  duration = 0.95,
+  yOffset = 28,
   parallaxSpeed = 0,
 }: ScrollRevealProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -42,29 +41,24 @@ export function ScrollReveal({
     }
 
     const ctx = gsap.context(() => {
-      // Entrance reveal
       gsap.fromTo(
         el,
-        {
-          opacity: 0,
-          y: yOffset,
-        },
+        { opacity: 0, y: yOffset },
         {
           opacity: 1,
           y: 0,
           duration,
           delay,
-          ease: "power2.out",
+          ease: "power3.out",
           scrollTrigger: {
             trigger: el,
-            start: "top 88%",
+            start: "top 98%",
             toggleActions: "play none none none",
             once: true,
           },
         }
       );
 
-      // Optional parallax if parallaxSpeed is provided
       if (parallaxSpeed !== 0) {
         gsap.to(el, {
           y: parallaxSpeed,
@@ -101,9 +95,9 @@ interface StaggerContainerProps {
 export function StaggerContainer({
   children,
   className = "",
-  stagger = 0.12,
-  duration = 0.7,
-  yOffset = 25,
+  stagger = 0.08,
+  duration = 0.85,
+  yOffset = 24,
   selector = ".stagger-item",
 }: StaggerContainerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -127,19 +121,16 @@ export function StaggerContainer({
     const ctx = gsap.context(() => {
       gsap.fromTo(
         items,
-        {
-          opacity: 0,
-          y: yOffset,
-        },
+        { opacity: 0, y: yOffset },
         {
           opacity: 1,
           y: 0,
           duration,
           stagger,
-          ease: "power2.out",
+          ease: "power3.out",
           scrollTrigger: {
             trigger: el,
-            start: "top 85%",
+            start: "top 98%",
             toggleActions: "play none none none",
             once: true,
           },
