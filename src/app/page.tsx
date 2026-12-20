@@ -164,7 +164,18 @@ export default function HomePage() {
       });
 
       tl.fromTo(mMid, { xPercent: 0 }, { xPercent: 100, ease: "none" }, 0)
-        .fromTo(mBot, { xPercent: 0 }, { xPercent: 100, ease: "none" }, 0);
+        .fromTo(mBot, { xPercent: 0 }, { xPercent: 100, ease: "none" }, 0)
+        .fromTo(
+          wordmarkText,
+          { scaleX: 1, scaleY: 1, transformOrigin: "left bottom" },
+          {
+            scaleX: 1.08,
+            scaleY: 1.95,
+            transformOrigin: "left bottom",
+            ease: "none",
+          },
+          0
+        );
 
       if (mDescBlack) {
         tl.fromTo(
@@ -194,52 +205,89 @@ export default function HomePage() {
         <div className="sticky top-0 w-full min-h-[100svh] lg:h-screen lg:min-h-[680px] flex flex-col justify-between lg:block overflow-hidden bg-white">
           <div className="flex flex-col lg:contents">
             {/* Left 50% Full-Height Dark Architectural Visual */}
-          <div className="relative w-full h-[440px] sm:h-[520px] lg:absolute lg:inset-y-0 lg:left-0 lg:w-1/2 lg:h-full z-0 overflow-hidden">
-            <div className="w-full h-full">
-              <AbstractEcosystemVisual />
+            <div className="relative w-full h-[440px] sm:h-[520px] lg:absolute lg:inset-y-0 lg:left-0 lg:w-1/2 lg:h-full z-0 overflow-hidden">
+              <div className="w-full h-full">
+                <AbstractEcosystemVisual />
+              </div>
+
+              {/* Mobile Inverted Stairs White Cutout Steps (close on scroll) */}
+              <div
+                ref={mobileStairMidRef}
+                aria-hidden="true"
+                className="lg:hidden absolute bottom-[25%] right-0 w-[32%] h-[25%] bg-white z-20 pointer-events-none will-change-transform"
+              >
+                <span className="block pt-2.5 pl-3 font-mono text-[11px] text-black">
+                  (01)
+                </span>
+              </div>
+
+              {/* Mobile Staircase Descriptor: White base layer (visible over expanding dark video) */}
+              <div className="lg:hidden absolute bottom-0 right-0 w-[64%] h-[25%] z-10 flex flex-col justify-center px-4 sm:px-6 pointer-events-none">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-4 text-[11px] sm:text-xs font-medium text-white leading-snug">
+                  <p>
+                    Strategic
+                    <br />
+                    technology consultancy
+                  </p>
+                  <p>
+                    + Software Project
+                    <br />
+                    Onboarding Partner
+                  </p>
+                </div>
+              </div>
+
+              {/* Sliding White Bottom Stair (extends 1px below to prevent subpixel video leakage) */}
+              <div
+                ref={mobileStairBotRef}
+                aria-hidden="true"
+                className="lg:hidden absolute -bottom-px right-0 w-[64%] h-[calc(25%+1px)] bg-white z-20 pointer-events-none will-change-transform"
+              />
+
+              {/* Mobile Staircase Descriptor: Black top layer (clipped in lockstep with white stair) */}
+              <div
+                ref={mobileDescBlackRef}
+                aria-hidden="true"
+                className="lg:hidden absolute bottom-0 right-0 w-[64%] h-[25%] z-30 flex flex-col justify-center px-4 sm:px-6 pointer-events-none"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-4 text-[11px] sm:text-xs font-medium text-black leading-snug">
+                  <p>
+                    Strategic
+                    <br />
+                    technology consultancy
+                  </p>
+                  <p>
+                    + Software Project
+                    <br />
+                    Onboarding Partner
+                  </p>
+                </div>
+              </div>
             </div>
 
-            {/* Mobile Inverted Stairs White Cutout Steps (close on scroll) */}
+            {/* Inverted Stairs White Cutout Steps (expand left dark stairs to 50% on scroll) */}
             <div
-              ref={mobileStairMidRef}
+              ref={stairMidRef}
               aria-hidden="true"
-              className="lg:hidden absolute bottom-[25%] right-0 w-[32%] h-[25%] bg-white z-20 pointer-events-none will-change-transform"
+              className="hidden lg:block absolute top-[34%] left-[35%] w-[15.2%] h-[35%] bg-white z-10 pointer-events-none will-change-transform"
             >
-              <span className="block pt-2.5 pl-3 font-mono text-[11px] text-black">
+              <span className="block pt-3 pl-4 font-mono text-xs text-black">
                 (01)
               </span>
             </div>
-
-            {/* Mobile Staircase Descriptor: White base layer (visible over expanding dark video) */}
-            <div className="lg:hidden absolute bottom-0 right-0 w-[64%] h-[25%] z-10 flex flex-col justify-center px-4 sm:px-6 pointer-events-none">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-4 text-[11px] sm:text-xs font-medium text-white leading-snug">
-                <p>
-                  Strategic
-                  <br />
-                  technology consultancy
-                </p>
-                <p>
-                  + Software Project
-                  <br />
-                  Onboarding Partner
-                </p>
-              </div>
-            </div>
-
-            {/* Sliding White Bottom Stair (extends 1px below to prevent subpixel video leakage) */}
             <div
-              ref={mobileStairBotRef}
+              ref={stairBotRef}
               aria-hidden="true"
-              className="lg:hidden absolute -bottom-px right-0 w-[64%] h-[calc(25%+1px)] bg-white z-20 pointer-events-none will-change-transform"
+              className="hidden lg:block absolute bottom-0 left-[16%] right-0 h-[31.2%] bg-white z-10 pointer-events-none"
             />
 
-            {/* Mobile Staircase Descriptor: Black top layer (clipped in lockstep with white stair) */}
+            {/* Right 50% Editorial Copy */}
             <div
-              ref={mobileDescBlackRef}
-              aria-hidden="true"
-              className="lg:hidden absolute bottom-0 right-0 w-[64%] h-[25%] z-30 flex flex-col justify-center px-4 sm:px-6 pointer-events-none"
+              ref={heroRightRef}
+              className="relative z-30 lg:z-20 lg:ml-[50%] lg:w-1/2 lg:h-[68.8%] bg-white pt-6 lg:pt-28 px-5 sm:px-8 lg:px-12 xl:px-14 pb-6 lg:pb-8 flex flex-col justify-between will-change-transform"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-4 text-[11px] sm:text-xs font-medium text-black leading-snug">
+              {/* Desktop Two-column Flow-style descriptor row */}
+              <div className="hidden lg:grid grid-cols-2 gap-8 max-w-md text-sm font-medium text-black leading-snug">
                 <p>
                   Strategic
                   <br />
@@ -251,78 +299,41 @@ export default function HomePage() {
                   Onboarding Partner
                 </p>
               </div>
-            </div>
-          </div>
 
-          {/* Inverted Stairs White Cutout Steps (expand left dark stairs to 50% on scroll) */}
-          <div
-            ref={stairMidRef}
-            aria-hidden="true"
-            className="hidden lg:block absolute top-[34%] left-[35%] w-[15.2%] h-[35%] bg-white z-10 pointer-events-none will-change-transform"
-          >
-            <span className="block pt-3 pl-4 font-mono text-xs text-black">
-              (01)
-            </span>
-          </div>
-          <div
-            ref={stairBotRef}
-            aria-hidden="true"
-            className="hidden lg:block absolute bottom-0 left-[16%] right-0 h-[31.2%] bg-white z-10 pointer-events-none"
-          />
+              {/* Main Editorial Headline + CTAs */}
+              <div className="mt-10 lg:mt-0 space-y-7 max-w-2xl">
+                <SplitLineReveal
+                  as="h1"
+                  immediate
+                  className="font-heading text-3xl sm:text-5xl xl:text-[3.5rem] font-medium tracking-[-0.03em] leading-[1.06] text-black"
+                  lines={[
+                    "Empowering Ideas.",
+                    "Enabling Technology.",
+                    "Delivering Possibilities.",
+                  ]}
+                />
 
-          {/* Right 50% Editorial Copy */}
-          <div
-            ref={heroRightRef}
-            className="relative z-30 lg:z-20 lg:ml-[50%] lg:w-1/2 lg:h-[68.8%] bg-white pt-6 lg:pt-28 px-5 sm:px-8 lg:px-12 xl:px-14 pb-6 lg:pb-8 flex flex-col justify-between will-change-transform"
-          >
-            {/* Desktop Two-column Flow-style descriptor row */}
-            <div className="hidden lg:grid grid-cols-2 gap-8 max-w-md text-sm font-medium text-black leading-snug">
-              <p>
-                Strategic
-                <br />
-                technology consultancy
-              </p>
-              <p>
-                + Software Project
-                <br />
-                Onboarding Partner
-              </p>
-            </div>
+                <div className="flex flex-wrap items-center gap-7">
+                  <Magnetic strength={0.2}>
+                    <Link
+                      href="/contact"
+                      className="group inline-flex items-center gap-3 px-6 py-3.5 bg-black text-white text-sm font-medium tracking-tight hover:bg-neutral-800 transition-colors"
+                    >
+                      <span>Get Started</span>
+                      <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+                    </Link>
+                  </Magnetic>
 
-            {/* Main Editorial Headline + CTAs */}
-            <div className="mt-10 lg:mt-0 space-y-7 max-w-2xl">
-              <SplitLineReveal
-                as="h1"
-                immediate
-                className="font-heading text-3xl sm:text-5xl xl:text-[3.5rem] font-medium tracking-[-0.03em] leading-[1.06] text-black"
-                lines={[
-                  "Empowering Ideas.",
-                  "Enabling Technology.",
-                  "Delivering Possibilities.",
-                ]}
-              />
-
-              <div className="flex flex-wrap items-center gap-7">
-                <Magnetic strength={0.2}>
                   <Link
-                    href="/contact"
-                    className="group inline-flex items-center gap-3 px-6 py-3.5 bg-black text-white text-sm font-medium tracking-tight hover:bg-neutral-800 transition-colors"
+                    href="/services"
+                    className="link-underline text-sm font-medium text-black"
                   >
-                    <span>Get Started</span>
-                    <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+                    <span>Explore Our Services</span>
+                    <ArrowUpRight className="w-4 h-4" />
                   </Link>
-                </Magnetic>
-
-                <Link
-                  href="/services"
-                  className="link-underline text-sm font-medium text-black"
-                >
-                  <span>Explore Our Services</span>
-                  <ArrowUpRight className="w-4 h-4" />
-                </Link>
+                </div>
               </div>
             </div>
-          </div>
           </div>
 
           {/* Monumental Display Wordmark nested inside the bottom-right stair cutout */}
