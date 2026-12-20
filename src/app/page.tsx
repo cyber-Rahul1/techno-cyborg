@@ -172,10 +172,15 @@ export default function HomePage() {
           wordmarkText,
           { scaleX: 1, scaleY: 1, transformOrigin: "left bottom" },
           {
-            scaleX: () =>
-              wordmark.clientWidth && wordmarkText.offsetWidth
-                ? wordmark.clientWidth / wordmarkText.offsetWidth
-                : 1.35,
+            scaleX: () => {
+              if (!wordmark.clientWidth || !wordmarkText.offsetWidth) return 1.25;
+              const style = getComputedStyle(wordmark);
+              const innerWidth =
+                wordmark.clientWidth -
+                parseFloat(style.paddingLeft) -
+                parseFloat(style.paddingRight);
+              return innerWidth / wordmarkText.offsetWidth;
+            },
             scaleY: 1.95,
             transformOrigin: "left bottom",
             ease: "none",
