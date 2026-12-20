@@ -172,7 +172,10 @@ export default function HomePage() {
           wordmarkText,
           { scaleX: 1, scaleY: 1, transformOrigin: "left bottom" },
           {
-            scaleX: 1.16,
+            scaleX: () =>
+              wordmark.clientWidth && wordmarkText.offsetWidth
+                ? wordmark.clientWidth / wordmarkText.offsetWidth
+                : 1.35,
             scaleY: 1.95,
             transformOrigin: "left bottom",
             ease: "none",
