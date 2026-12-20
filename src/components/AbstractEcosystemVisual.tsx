@@ -11,9 +11,19 @@ const STAGE_VIDEOS: string[] = [
   "/videos/05-support.mp4",
 ];
 
-export default function AbstractEcosystemVisual() {
+interface AbstractEcosystemVisualProps {
+  onStageChange?: (stageIdx: number) => void;
+}
+
+export default function AbstractEcosystemVisual({
+  onStageChange,
+}: AbstractEcosystemVisualProps) {
   const [activeStage, setActiveStage] = useState(0);
   const [readyForNext, setReadyForNext] = useState(false);
+
+  useEffect(() => {
+    onStageChange?.(activeStage);
+  }, [activeStage, onStageChange]);
 
   useEffect(() => {
     const fallback = setTimeout(() => setReadyForNext(true), 1800);

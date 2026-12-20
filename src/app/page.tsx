@@ -31,6 +31,9 @@ export default function HomePage() {
   const stairBotRef = useRef<HTMLDivElement>(null);
   const mobileStairMidRef = useRef<HTMLDivElement>(null);
   const mobileStairBotRef = useRef<HTMLDivElement>(null);
+  const [heroVideoStage, setHeroVideoStage] = useState(0);
+  const desktopStepRef = useRef<HTMLDivElement>(null);
+  const mobileStepRef = useRef<HTMLDivElement>(null);
   const mobileDescBlackRef = useRef<HTMLDivElement>(null);
   const heroRightRef = useRef<HTMLDivElement>(null);
   const marqueeRef = useRef<HTMLDivElement>(null);
@@ -169,7 +172,7 @@ export default function HomePage() {
           wordmarkText,
           { scaleX: 1, scaleY: 1, transformOrigin: "left bottom" },
           {
-            scaleX: 1.08,
+            scaleX: 1.16,
             scaleY: 1.95,
             transformOrigin: "left bottom",
             ease: "none",
@@ -190,6 +193,35 @@ export default function HomePage() {
     return () => mm.revert();
   }, []);
 
+  // Smooth enter animation for stage number and label when the active hero video changes
+  useEffect(() => {
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (prefersReducedMotion) return;
+
+    const targets = [desktopStepRef.current, mobileStepRef.current].filter(
+      Boolean
+    ) as HTMLDivElement[];
+
+    targets.forEach((container) => {
+      const items = container.children;
+      if (!items.length) return;
+      gsap.fromTo(
+        items,
+        { y: 10, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.45,
+          stagger: 0.06,
+          ease: "power3.out",
+          overwrite: "auto",
+        }
+      );
+    });
+  }, [heroVideoStage]);
+
   const activeService = SERVICES_LIST[activeServiceIdx] || SERVICES_LIST[0];
 
   return (
@@ -207,7 +239,7 @@ export default function HomePage() {
             {/* Left 50% Full-Height Dark Architectural Visual */}
             <div className="relative w-full h-[440px] sm:h-[520px] lg:absolute lg:inset-y-0 lg:left-0 lg:w-1/2 lg:h-full z-0 overflow-hidden">
               <div className="w-full h-full">
-                <AbstractEcosystemVisual />
+                <AbstractEcosystemVisual onStageChange={setHeroVideoStage} />
               </div>
 
               {/* Mobile Inverted Stairs White Cutout Steps (close on scroll) */}
@@ -216,9 +248,14 @@ export default function HomePage() {
                 aria-hidden="true"
                 className="lg:hidden absolute bottom-[25%] right-0 w-[32%] h-[25%] bg-white z-20 pointer-events-none will-change-transform"
               >
-                <span className="block pt-2.5 pl-3 font-mono text-[11px] text-black">
-                  (01)
-                </span>
+                <div ref={mobileStepRef} className="overflow-hidden pt-2.5 pl-3 pr-2">
+                  <span className="block font-mono text-[11px] text-black">
+                    ({String(heroVideoStage + 1).padStart(2, "0")})
+                  </span>
+                  <span className="block mt-1 text-[10px] leading-tight font-medium text-neutral-500">
+                    {PROCESS_STAGES[heroVideoStage]?.name}
+                  </span>
+                </div>
               </div>
 
               {/* Mobile Staircase Descriptor: White base layer (visible over expanding dark video) */}
@@ -271,9 +308,14 @@ export default function HomePage() {
               aria-hidden="true"
               className="hidden lg:block absolute top-[34%] left-[35%] w-[15.2%] h-[35%] bg-white z-10 pointer-events-none will-change-transform"
             >
-              <span className="block pt-3 pl-4 font-mono text-xs text-black">
-                (01)
-              </span>
+              <div ref={desktopStepRef} className="overflow-hidden pt-3 pl-4 pr-3">
+                <span className="block font-mono text-xs text-black">
+                  ({String(heroVideoStage + 1).padStart(2, "0")})
+                </span>
+                <span className="block mt-1.5 text-[11px] leading-snug font-medium text-neutral-500">
+                  {PROCESS_STAGES[heroVideoStage]?.name}
+                </span>
+              </div>
             </div>
             <div
               ref={stairBotRef}
@@ -343,7 +385,7 @@ export default function HomePage() {
           >
             <p
               ref={wordmarkTextRef}
-              className="font-heading font-bold uppercase tracking-[-0.045em] leading-[0.8] text-[clamp(1.85rem,9.8vw,5.2rem)] lg:text-[9.7vw] text-black select-none whitespace-nowrap will-change-transform"
+              className="inline-block font-heading font-bold uppercase tracking-[-0.045em] leading-[0.8] text-[clamp(1.85rem,9.8vw,5.2rem)] lg:text-[9.7vw] text-black select-none whitespace-nowrap will-change-transform"
             >
               TECHNO CYBORG
             </p>
