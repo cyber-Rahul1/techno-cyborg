@@ -190,10 +190,11 @@ export default function HomePage() {
         ref={heroWrapRef}
         className="relative w-full h-[175vh] lg:h-[210vh] border-b border-[#E9E9E9] bg-white"
       >
-        {/* Sticky 100vh Stage (pinned on both mobile & desktop until staircase closes) */}
-        <div className="sticky top-0 w-full min-h-screen lg:h-screen lg:min-h-[680px] overflow-hidden bg-white">
-          {/* Left 50% Full-Height Dark Architectural Visual */}
-          <div className="relative w-full h-[440px] sm:h-[520px] lg:absolute lg:inset-y-0 lg:left-0 lg:w-1/2 lg:h-full z-0">
+        {/* Sticky 100svh Stage (pinned on both mobile & desktop until staircase closes) */}
+        <div className="sticky top-0 w-full min-h-[100svh] lg:h-screen lg:min-h-[680px] flex flex-col justify-between lg:block overflow-hidden bg-white">
+          <div className="flex flex-col lg:contents">
+            {/* Left 50% Full-Height Dark Architectural Visual */}
+          <div className="relative w-full h-[440px] sm:h-[520px] lg:absolute lg:inset-y-0 lg:left-0 lg:w-1/2 lg:h-full z-0 overflow-hidden">
             <div className="w-full h-full">
               <AbstractEcosystemVisual />
             </div>
@@ -202,7 +203,7 @@ export default function HomePage() {
             <div
               ref={mobileStairMidRef}
               aria-hidden="true"
-              className="lg:hidden absolute bottom-[22%] right-0 w-[30%] h-[28%] bg-white z-20 pointer-events-none will-change-transform"
+              className="lg:hidden absolute bottom-[25%] right-0 w-[32%] h-[25%] bg-white z-20 pointer-events-none will-change-transform"
             >
               <span className="block pt-2.5 pl-3 font-mono text-[11px] text-black">
                 (01)
@@ -210,7 +211,7 @@ export default function HomePage() {
             </div>
 
             {/* Mobile Staircase Descriptor: White base layer (visible over expanding dark video) */}
-            <div className="lg:hidden absolute bottom-0 right-0 w-[64%] h-[22.5%] z-10 flex flex-col justify-center px-4 sm:px-6 pointer-events-none">
+            <div className="lg:hidden absolute bottom-0 right-0 w-[64%] h-[25%] z-10 flex flex-col justify-center px-4 sm:px-6 pointer-events-none">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-4 text-[11px] sm:text-xs font-medium text-white leading-snug">
                 <p>
                   Strategic
@@ -225,18 +226,18 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Sliding White Bottom Stair */}
+            {/* Sliding White Bottom Stair (extends 1px below to prevent subpixel video leakage) */}
             <div
               ref={mobileStairBotRef}
               aria-hidden="true"
-              className="lg:hidden absolute bottom-0 right-0 w-[64%] h-[22.5%] bg-white z-20 pointer-events-none will-change-transform"
+              className="lg:hidden absolute -bottom-px right-0 w-[64%] h-[calc(25%+1px)] bg-white z-20 pointer-events-none will-change-transform"
             />
 
             {/* Mobile Staircase Descriptor: Black top layer (clipped in lockstep with white stair) */}
             <div
               ref={mobileDescBlackRef}
               aria-hidden="true"
-              className="lg:hidden absolute bottom-0 right-0 w-[64%] h-[22.5%] z-30 flex flex-col justify-center px-4 sm:px-6 pointer-events-none"
+              className="lg:hidden absolute bottom-0 right-0 w-[64%] h-[25%] z-30 flex flex-col justify-center px-4 sm:px-6 pointer-events-none"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-4 text-[11px] sm:text-xs font-medium text-black leading-snug">
                 <p>
@@ -272,7 +273,7 @@ export default function HomePage() {
           {/* Right 50% Editorial Copy */}
           <div
             ref={heroRightRef}
-            className="relative z-30 lg:z-20 lg:ml-[50%] lg:w-1/2 lg:h-[68.8%] pt-6 lg:pt-28 px-5 sm:px-8 lg:px-12 xl:px-14 pb-8 flex flex-col justify-between will-change-transform"
+            className="relative z-30 lg:z-20 lg:ml-[50%] lg:w-1/2 lg:h-[68.8%] bg-white pt-6 lg:pt-28 px-5 sm:px-8 lg:px-12 xl:px-14 pb-6 lg:pb-8 flex flex-col justify-between will-change-transform"
           >
             {/* Desktop Two-column Flow-style descriptor row */}
             <div className="hidden lg:grid grid-cols-2 gap-8 max-w-md text-sm font-medium text-black leading-snug">
@@ -322,15 +323,16 @@ export default function HomePage() {
               </div>
             </div>
           </div>
+          </div>
 
           {/* Monumental Display Wordmark nested inside the bottom-right stair cutout */}
           <div
             ref={marqueeRef}
-            className="relative z-20 lg:absolute lg:bottom-0 lg:left-[16%] lg:right-0 lg:h-[31.2%] px-5 sm:px-8 lg:px-8 pb-3 lg:pb-4 flex items-end pointer-events-none will-change-transform"
+            className="relative z-20 lg:absolute lg:bottom-0 lg:left-[16%] lg:right-0 lg:h-[31.2%] px-3 sm:px-6 lg:px-8 pb-0 lg:pb-4 flex items-end pointer-events-none will-change-transform"
           >
             <p
               ref={wordmarkTextRef}
-              className="font-heading font-bold uppercase tracking-[-0.045em] leading-[0.8] text-[12.2vw] lg:text-[9.7vw] text-black select-none whitespace-nowrap will-change-transform"
+              className="font-heading font-bold uppercase tracking-[-0.045em] leading-[0.8] text-[clamp(1.85rem,9.8vw,5.2rem)] lg:text-[9.7vw] text-black select-none whitespace-nowrap will-change-transform"
             >
               TECHNO CYBORG
             </p>
